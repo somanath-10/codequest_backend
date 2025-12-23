@@ -1,7 +1,9 @@
 import Question from "../models/Question.js";
 import mongoose from "mongoose";
-
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import User from "../models/auth.js";
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
 
 export const Askquestion = async (req, res) => {
   const postquestiondata = req.body;
@@ -15,6 +17,7 @@ export const Askquestion = async (req, res) => {
 
     const today = new Date().toDateString();
     const lastReset = user.subscription?.lastResetDate?.toDateString();
+
 
     // Reset daily count if it's a new day
     if (today !== lastReset) {
@@ -110,4 +113,27 @@ export const votequestion = async (req, res) => {
         res.status(404).json({ message: "id not found" });
         return
     }
+}
+
+
+export const Askgemini = async(req,res)=>{
+    const { question } = req.body;
+
+  try {
+    // Select the model (Gemini 2.0 Flash is fast and free-tier eligible)
+// This is the standard model that works for almost everyone
+// This alias was explicitly in your successful list
+const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const result = await model.generateContent(question);
+    const response = await result.response;
+    const text = response.text();
+    
+    // Send back to frontend
+    return res.status(200).json({ answer: text });
+
+  } catch (error) {
+    console.error("Error calling Gemini:", error);
+    res.status(500).json({ error: "Failed to generate answer" });
+  }
+
 }

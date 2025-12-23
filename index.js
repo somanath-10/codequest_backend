@@ -18,6 +18,7 @@ import passport from './config/passport.js'
 import googleAuthRoutes from './routes/googleAuth.js'
 import publicChatRoutes from "./routes/PublicChat.js";
 import cookieParser from "cookie-parser"
+import { GoogleGenerativeAI } from "@google/generative-ai"
 
 const app = express();
 const allowedOrigins = [
@@ -25,6 +26,8 @@ const allowedOrigins = [
   "http://localhost:3000"              // local dev
 ];
 app.set("trust proxy", 1); // 🔥 Required on Render for secure cookies
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 app.use(cookieParser());
 app.use(cors({

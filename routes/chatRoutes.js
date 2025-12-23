@@ -16,6 +16,7 @@ router.post("/chats", async (req, res) => {
   }
 });
 
+
 // Start chat or fetch existing one
 router.post("/chat", async (req, res) => {
   const { userid,otherUserId } = req.body;
