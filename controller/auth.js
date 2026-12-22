@@ -7,8 +7,6 @@ import requestIp from 'request-ip';
 
 export const login = async (req, res) => {
     const { email, password } = req.body;
-    console.log("email",email);
-    console.log("pass",password);
 
     try {
         const existingUser = await users.findOne({ email }).populate("friends");
@@ -71,7 +69,6 @@ console.log("second")
                 message: 'OTP sent to your email. Please verify.',
             });
         }
-            console.log(existingUser);
         console.log("first")
         if (browser === 'Edge' || rawUserAgent?.includes("PostmanRuntime")) {
             console.log("second")

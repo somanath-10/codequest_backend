@@ -18,10 +18,6 @@ passport.use(
     },
 
     async (req,accessToken, refreshToken, profile, done) => {
-      console.log("callback",process.env.GOOGLE_CALLBACK_URL)
-      console.log("cliendid",process.env.GOOGLE_CLIENT_ID);
-      console.log("clientsec",process.env.GOOGLE_CLIENT_SECRET);
-      console.log("int password",profile)
       try {
         console.log("first")
         const emails = profile.emails[0].value;
@@ -68,7 +64,6 @@ const deviceType = ua.device.type || 'desktop'; // mobile/tablet/desktop
               lastResetDate: new Date(),
             },
           });
-          console.log("existing User",existingUser);
           console.log("second")
         done(null, existingUser);
       } catch (error) {

@@ -70,7 +70,7 @@ import auth from '../middleware/auth.js';
 
 const router = express.Router();
 
-router.post('/subscribe', timeWindowGuard, createSubscriptionOrder);
-router.post('/verify', verifyPayment);
+router.post('/subscribe', auth, timeWindowGuard, createSubscriptionOrder);
+router.post('/verify', auth, verifyPayment);
 
 export default router;

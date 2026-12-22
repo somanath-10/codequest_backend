@@ -1,15 +1,14 @@
 import jwt from "jsonwebtoken"
 
 const auth=(req,res,next)=>{
+    const token=req.headers.authorization?.split(" ")[1] || req.cookies?.token;
     try {
-        const token=req.headers.authorization.split(" ")[1] || req?.cookies?.token || req?.body?.token || req?.header("Authorization").replace("Bearer ", "");
-console.log(token);
-        let decodedata=jwt.verify(token,process.env.JWT_SECRET)
-        console.log("decoded",decodedata);
-        req.userid=decodedata?._id;
-        next();
+        const decoded=jwt.verify(token,process.env.JWT_SECRET)
+        // Google sign-in tokens carry _id, password and OTP tokens carry id
+        req.userid=decoded.id || decoded._id;
     } catch (error) {
-        console.log("error in middle ware",error.message)
+        return res.status(401).json({success:false,message:"Please sign in again"});
     }
+    next();
 }
 export default auth;

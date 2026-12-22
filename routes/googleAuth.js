@@ -53,7 +53,6 @@ router.get(
   "/google/callback",
   passport.authenticate("google", { failureRedirect: '/' }),
   (req, res) => {
-    console.log("✅ Reached /google/callback", req.user);
 
         const token = jwt.sign({         
         _id: req.user._id,
@@ -96,10 +95,8 @@ router.get("/me", async (req, res) => {
     const token = req.headers.authorization;
     
     if (!token) return res.status(401).json({ message: "No token" });
-      console.log("token",token);
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    console.log("decoded",decoded)
     const User = require("../models/User");
     const user = await User.findById(decoded.id).select("-password");
 
