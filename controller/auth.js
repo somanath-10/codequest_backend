@@ -139,7 +139,7 @@ export const signup = async (req, res) => {
             email: newuser.email, id: newuser._id
         }, process.env.JWT_SECRET, { expiresIn: "1h" }
         )
-        res.status(200).json({ result: newuser, token });
+        res.status(200).json({ success: true, existingUser: newuser, token });
     } catch (error) {
         return res.status(409).json({
             success:false,

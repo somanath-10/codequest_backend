@@ -131,12 +131,9 @@ export const createPost = async (req, res) => {
     });
 
 
-    let maxPosts = 0;
+    // One post per day for each friend, unlimited above 10 friends
     const friendCount = user.friends.length;
-    if (friendCount === 0) maxPosts = 0;
-    else if (friendCount === 1) maxPosts = 1;
-    else if (friendCount === 2) maxPosts = 2;
-    else if (friendCount > 10) maxPosts = Infinity;
+    const maxPosts = friendCount > 10 ? Infinity : friendCount;
 
     if (postCountToday >= maxPosts) {
       return res.status(403).json({ message: "Post limit reached for today" });
