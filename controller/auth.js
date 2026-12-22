@@ -1,5 +1,6 @@
 import users from '../models/auth.js';
 import jwt from 'jsonwebtoken';
+import { randomInt } from 'crypto';
 import bcrypt from 'bcryptjs';
 import transporter from '../config/nodemailer.js';
 import {UAParser}from 'ua-parser-js';
@@ -48,11 +49,12 @@ console.log("second")
         if (browser === 'Chrome') {
             console.log("third")
             // Send OTP to email
-            const otp = Math.floor(100000 + Math.random() * 900000).toString();
+            const otp = randomInt(100000, 1000000).toString();
             const otpExpiresAt = new Date(now.getTime() + 10 * 60 * 1000); // 10 mins
 
             existingUser.otp = otp;
             existingUser.otpExpiresAt = otpExpiresAt;
+            existingUser.otpAttempts = 0;
             await existingUser.save();
 
             await transporter.sendMail({

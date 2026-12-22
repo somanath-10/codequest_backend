@@ -52,6 +52,10 @@ const userSchema = new mongoose.Schema({
   otpExpiresAt: {
     type: Date
   },
+  otpAttempts: {
+    type: Number,
+    default: 0
+  },
   token:{
     type:String,
   },
@@ -69,6 +73,16 @@ friends: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   startDate: { type: Date },
 }
 
+}, {
+  // Applies to every response, including populated friends
+  toJSON: {
+    transform: (_doc, user) => {
+      for (const field of ["password", "otp", "otpExpiresAt", "otpAttempts", "token", "loginHistory"]) {
+        delete user[field];
+      }
+      return user;
+    }
+  }
 });
 
 export default mongoose.model("User", userSchema);
