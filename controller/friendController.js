@@ -1,14 +1,14 @@
 import User from '../models/auth.js'
 
+// The signed-in user always comes from the token (req.userid), never from the request body.
 
 export const sendFriendRequest = async (req, res) => {
-  const { toUserId,fromUserId } = req.body;
-//from is me
-//to is diff
-  if (fromUserId === toUserId) return res.status(400).json({ message: "Cannot send request to yourself" });
+  const { toUserId } = req.body;
+  const userId = String(req.userid);
+  if (userId === toUserId) return res.status(400).json({ message: "Cannot send request to yourself" });
 
   try {
-    const fromUser = await User.findById(fromUserId);
+    const fromUser = await User.findById(userId);
     const toUser = await User.findById(toUserId);
 
     if (!fromUser || !toUser) return res.status(404).json({ message: "User not found" });
@@ -17,11 +17,8 @@ export const sendFriendRequest = async (req, res) => {
 
     if (fromUser.sentRequests.includes(toUserId)) return res.status(400).json({ message: "Request already sent" });
 
-    fromUser.sentRequests.push(toUserId);
-    toUser.receivedRequests.push(fromUserId);
-
-    await fromUser.save();
-    await toUser.save();
+    await User.updateOne({ _id: userId }, { $addToSet: { sentRequests: toUser._id } });
+    await User.updateOne({ _id: toUser._id }, { $addToSet: { receivedRequests: userId } });
 
     res.status(200).json({ message: "Friend request sent" });
   } catch (err) {
@@ -30,47 +27,44 @@ export const sendFriendRequest = async (req, res) => {
 };
 
 export const acceptFriendRequest = async (req, res) => {
-  const { fromUserId,toUserId } = req.body;
-    //to is me
-    //from is other
+  const { fromUserId } = req.body;
+  const userId = req.userid;
   try {
     const fromUser = await User.findById(fromUserId);
-    const toUser = await User.findById(toUserId);
+    if (!fromUser) return res.status(404).json({ message: "User not found" });
 
-    if (!fromUser || !toUser) return res.status(404).json({ message: "User not found" });
+    // Only a request this user actually received can be accepted
+    const accepted = await User.updateOne(
+      { _id: userId, receivedRequests: fromUser._id },
+      { $pull: { receivedRequests: fromUser._id, sentRequests: fromUser._id }, $addToSet: { friends: fromUser._id } }
+    );
+    if (!accepted.matchedCount) return res.status(404).json({ message: "Friend request not found" });
 
-    // Remove from requests
-    fromUser.sentRequests = fromUser.sentRequests.filter(id => id.toString() !== toUserId);
-    toUser.receivedRequests = toUser.receivedRequests.filter(id => id.toString() !== fromUserId);
-
-    // Add as friends
-    fromUser.friends.push(toUserId);
-    toUser.friends.push(fromUserId);
-
-    await fromUser.save();
-    await toUser.save();
+    await User.updateOne(
+      { _id: fromUser._id },
+      { $pull: { sentRequests: userId, receivedRequests: userId }, $addToSet: { friends: userId } }
+    );
 
     res.status(200).json({ message: "Friend request accepted" });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 };
+
 export const rejectFriendRequest = async (req, res) => {
-  const { fromUserId,toUserId } = req.body;
-
-
+  const { fromUserId } = req.body;
+  const userId = req.userid;
   try {
     const fromUser = await User.findById(fromUserId);
-    const toUser = await User.findById(toUserId);
+    if (!fromUser) return res.status(404).json({ message: "User not found" });
 
-    if (!fromUser || !toUser) return res.status(404).json({ message: "User not found" });
+    const rejected = await User.updateOne(
+      { _id: userId, receivedRequests: fromUser._id },
+      { $pull: { receivedRequests: fromUser._id } }
+    );
+    if (!rejected.matchedCount) return res.status(404).json({ message: "Friend request not found" });
 
-    // Remove from requests
-    fromUser.sentRequests = fromUser.sentRequests.filter(id => id.toString() !== toUserId);
-    toUser.receivedRequests = toUser.receivedRequests.filter(id => id.toString() !== fromUserId);
-
-    await fromUser.save();
-    await toUser.save();
+    await User.updateOne({ _id: fromUser._id }, { $pull: { sentRequests: userId } });
 
     res.status(200).json({ message: "Friend request rejected" });
   } catch (err) {
@@ -78,22 +72,22 @@ export const rejectFriendRequest = async (req, res) => {
   }
 };
 
-
-export const getfriendrequests = async(req,res)=>{
-  try{
-      const {userId} = req.body;
-      const user = await  User.findById(userId).populate("sentRequests").populate("receivedRequests");
-      return res.status(200).json({
-        success:true,
-        user,
-        message:"sent the credentials"
-      })
-
+export const getfriendrequests = async (req, res) => {
+  try {
+    const user = await User.findById(req.userid)
+      .select("sentRequests receivedRequests")
+      .populate("sentRequests", "name")
+      .populate("receivedRequests", "name");
+    return res.status(200).json({
+      success: true,
+      user,
+      message: "sent the credentials"
+    })
   }
-  catch(err){
+  catch (err) {
     return res.status(403).json({
-      success:false,
-      message:err.message
+      success: false,
+      message: err.message
     })
   }
 }

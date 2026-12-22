@@ -25,6 +25,9 @@ export const updateprofile=async(req,res)=>{
     if(!mongoose.Types.ObjectId.isValid(_id)){
         return res.status(404).send("user unavailable");
     }
+    if (_id !== String(req.userid)) {
+        return res.status(403).json({message:"You can only edit your own profile"});
+    }
     try {
         const updateprofile=await users.findByIdAndUpdate(_id,{$set:{name:name,about:about,tags:tags}},
             {new:true}

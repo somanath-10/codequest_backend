@@ -1,51 +1,57 @@
 import express from "express";
 import Chat from "../models/chat.js";
 import Message from "../models/Message.js";
-import auth from "../middleware/Auth1.js";
+import User from "../models/auth.js";
+import auth from "../middleware/auth.js";
 
 const router = express.Router();
+router.use(auth);
 
-// Get all user chats
+const isMember = (chatId, userId) => Chat.exists({ _id: chatId, members: userId });
+
+// Get all chats of the signed-in user
 router.post("/chats", async (req, res) => {
   try {
-    const {userid} = req.body;
-    const chats = await Chat.find({ members: userid }).populate("members", "name email");
+    const chats = await Chat.find({ members: req.userid }).populate("members", "name");
     res.json({ chats });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 });
 
-
-// Start chat or fetch existing one
+// Open (or create) a chat between the signed-in user and someone else
 router.post("/chat", async (req, res) => {
-  const { userid,otherUserId } = req.body;
+  const { otherUserId } = req.body;
+  const userId = String(req.userid);
   try {
-    let chat = await Chat.findOne({ members: { $all: [userid, otherUserId] } });
-    if (!chat) {
-      chat = await Chat.create({ members: [userid, otherUserId] });
+    if (otherUserId === userId || !(await User.exists({ _id: otherUserId }))) {
+      return res.status(404).json({ message: "User not found" });
     }
-    chat = await chat.populate("members", "name email");
+    let chat = await Chat.findOne({ members: { $all: [userId, otherUserId] } });
+    if (!chat) {
+      chat = await Chat.create({ members: [userId, otherUserId] });
+    }
+    chat = await chat.populate("members", "name");
     res.json({ chat });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 });
 
-// Send a message
 router.post("/message", async (req, res) => {
-  const { userid,chatId, text } = req.body;
+  const { chatId, text } = req.body;
   try {
-    await Message.create({ chatId, text, sender: userid });
+    if (!(await isMember(chatId, req.userid))) return res.status(404).json({ message: "Chat not found" });
+    await Message.create({ chatId, text, sender: req.userid });
     res.sendStatus(200);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 });
 
-// Get messages in a chat
 router.get("/messages/:chatId", async (req, res) => {
   try {
+    if (!(await isMember(req.params.chatId, req.userid))) return res.status(404).json({ message: "Chat not found" });
     const messages = await Message.find({ chatId: req.params.chatId });
     res.json({ messages });
   } catch (err) {

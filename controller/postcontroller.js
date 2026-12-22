@@ -101,8 +101,10 @@ import User from "../models/auth.js";
 import { uploadImageToCloudinary } from "../utils/imageUploader.js";
 
 export const createPost = async (req, res) => {
-  const { caption,userId } = req.body;
-  const media1 = req.files.postpicture;
+  const { caption } = req.body;
+  const userId = req.userid;
+  const media1 = req.files?.postpicture;
+  if (!media1) return res.status(400).json({ success: false, message: "Please choose an image" });
   var media = "";
   try{
   console.log("first")
@@ -151,24 +153,30 @@ export const createPost = async (req, res) => {
 
 export const likePost = async (req, res) => {
   const { postId } = req.params;
-  const {userId }= req.body;
-  const post = await Post.findById(postId);
-  if (!post.likes.includes(userId)) {
-    post.likes.push(userId);
-    await post.save();
-    return res.status(200).json({ message: "Liked post" });
-  } else {
-    return res.status(400).json({ message: "Already liked" });
+  try {
+    const liked = await Post.updateOne(
+      { _id: postId, likes: { $ne: req.userid } },
+      { $addToSet: { likes: req.userid } }
+    );
+    if (liked.matchedCount) return res.status(200).json({ message: "Liked post" });
+    if (await Post.exists({ _id: postId })) return res.status(400).json({ message: "Already liked" });
+    return res.status(404).json({ message: "Post not found" });
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
   }
 };
 
 export const commentPost = async (req, res) => {
   const { postId } = req.params;
-  const { text,userId } = req.body;
-  const post = await Post.findById(postId);
-  post.comments.push({ userId, text });
-  await post.save();
-  res.status(200).json({ message: "Comment added" });
+  const { text } = req.body;
+  if (typeof text !== "string" || !text.trim()) return res.status(400).json({ message: "Comment text is required" });
+  try {
+    const post = await Post.findByIdAndUpdate(postId, { $push: { comments: { userId: req.userid, text } } });
+    if (!post) return res.status(404).json({ message: "Post not found" });
+    res.status(200).json({ message: "Comment added" });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
 };
 
 export const allposts = async(req,res)=>{
@@ -231,7 +239,7 @@ export const deletePost = async (req, res) => {
   try {
     const { postId } = req.params;
 
-    const deletedPost = await Post.findByIdAndDelete(postId);
+    const deletedPost = await Post.findOneAndDelete({ _id: postId, userId: req.userid });
     if (!deletedPost) {
       return res.status(404).json({ success: false, message: "Post not found" });
     }

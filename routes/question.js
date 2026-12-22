@@ -9,7 +9,7 @@ router.post('/Ask',auth,Askquestion);
 router.get('/get',getallquestion);
 router.delete("/delete/:id",auth,deletequestion);
 router.patch("/vote/:id",auth,votequestion)
-router.post("/askgemini",Askgemini);
+router.post("/askgemini",auth,Askgemini);
 
 
 export default router;

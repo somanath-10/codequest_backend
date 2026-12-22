@@ -4,9 +4,9 @@ import auth from "../middleware/auth.js";
 
 const router = express.Router();
 
-router.post("/send-request", sendFriendRequest);
-router.post("/accept-request", acceptFriendRequest);
-router.post("/reject-request", rejectFriendRequest);
-router.post("/requests",getfriendrequests);
+router.post("/send-request", auth, sendFriendRequest);
+router.post("/accept-request", auth, acceptFriendRequest);
+router.post("/reject-request", auth, rejectFriendRequest);
+router.post("/requests",auth, getfriendrequests);
 
 export default router;

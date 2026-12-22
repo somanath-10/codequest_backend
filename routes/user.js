@@ -13,16 +13,15 @@ router.post("/login",login);
 router.get("/getallusers",getallusers)
 
 router.patch("/update/:id",auth,updateprofile)
-router.post("/loginhistory",getLoginHistory)
+router.post("/loginhistory",auth,getLoginHistory)
 // routes/users.js
 router.get("/", auth, async (req, res) => {
   const users = await User.find({}, "name _id");
   res.json({ users });
 });
 
-router.post("/getuserdetails",async(req,res)=>{
-    const {userid} = req.body;
-    const existingUser = await User.findOne({_id:userid}).populate("friends");
+router.post("/getuserdetails",auth,async(req,res)=>{
+    const existingUser = await User.findById(req.userid).populate("friends","name avatar");
     return res.status(200).json({
       success:true,
       existingUser

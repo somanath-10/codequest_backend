@@ -6,7 +6,7 @@ import User from "../models/auth.js";
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
 
 export const Askquestion = async (req, res) => {
-  const postquestiondata = req.body;
+  const { questiontitle, questionbody, questiontags } = req.body;
   const userid = req.userid;
 
   try {
@@ -36,7 +36,7 @@ export const Askquestion = async (req, res) => {
     }
 
     // Post question
-    const postquestion = new Question({ ...postquestiondata, userid });
+    const postquestion = new Question({ questiontitle, questionbody, questiontags, userposted: user.name, userid });
     await postquestion.save();
 
     // Update count
@@ -68,7 +68,8 @@ export const deletequestion = async (req, res) => {
         return res.status(404).send("question unavailable...");
     }
     try {
-        await Question.findByIdAndDelete(_id);
+        const deleted = await Question.findOneAndDelete({ _id, userid: String(req.userid) });
+        if (!deleted) return res.status(403).json({ message: "You can only delete your own questions" });
         res.status(200).json({ message: "successfully deletd..." })
     } catch (error) {
         res.status(404).json({ message: error.message });

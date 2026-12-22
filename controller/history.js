@@ -2,12 +2,7 @@ import User from '../models/auth.js';
 
 export const getLoginHistory = async (req, res) => {
   try {
-        const user1 = req.body;
-        const userId = user1.token;
-        console.log(userId)
-        // const userId = "6832e657706593fbbe285396";
-        
-    const user = await User.findById(userId);
+    const user = await User.findById(req.userid);
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' });

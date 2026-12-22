@@ -15,17 +15,14 @@ router.get("/", async (req, res) => {
 
 // Post a new message
 router.post("/", auth, async (req, res) => {
-  const { text,userId } = req.body;
-  console.log("text",text)
-  if (!text) return res.status(400).json({ msg: "Message text is required" });
-  const userid = userId;
-  console.log(userid)
-  const message = await PublicMessage.create({
-    sender: userid,
-    text,
-  });
-
-  res.status(201).json({ message });
+  const { text } = req.body;
+  if (typeof text !== "string" || !text) return res.status(400).json({ msg: "Message text is required" });
+  try {
+    const message = await PublicMessage.create({ sender: req.userid, text });
+    res.status(201).json({ message });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
 });
 
 export default router;
